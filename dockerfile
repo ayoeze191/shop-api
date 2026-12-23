@@ -13,7 +13,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
-RUN npm prune --omit=dev              
+# remove build-only packages, then npm itself
+RUN npm prune --omit=dev && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx   
 COPY --from=build /app/dist ./dist
 USER node                             
 EXPOSE 3000
