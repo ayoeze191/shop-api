@@ -1,0 +1,50 @@
+x-env: &env
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/shop
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: local-only-secret-change-me
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shop
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d shop']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  migrate:
+    build:
+      context: .
+      target: build
+    command: sh -c "npm run migrate:deploy && npm run seed"
+    environment: *env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: .
+    image: shop-api:local
+    environment: *env
+    ports: ['3000:3000']
+    depends_on:
+      redis:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    image: shop-api:local
+    pull_policy: never
+    command: node dist/worker.js
+    environment: *env
+    depends_on:
+      redis:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
