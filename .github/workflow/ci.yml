@@ -1,0 +1,40 @@
+name: CI
+on: 
+  pull_requests:
+  push:
+  branches:[main, master]
+permissions:
+  content: read
+jobs: 
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: action/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+
+  docker:                     # job 2: does the container work?
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start everything
+        run: docker compose up -d --build
+      - name: Check the API is ready
+        run: curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:3000/ready
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: shop-api:local
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
