@@ -1,7 +1,7 @@
 # Stage 1: build
 FROM node:24-alpine AS build
 WORKDIR /app
-RUN apk add --no-cache openssl        
+RUN apk upgrade --no-cache && apk add --no-cache openssl
 COPY package.json package-lock.json ./
 RUN npm ci                            
 COPY . .
@@ -11,6 +11,7 @@ RUN npm run build
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+RUN apk upgrade --no-cache
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 # remove build-only packages, then npm itself
