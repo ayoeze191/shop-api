@@ -1,3 +1,4 @@
+import { metricsMiddleware, register } from "./metrics.js";
 import express, {
   type NextFunction,
   type Request,
@@ -37,6 +38,12 @@ async function loginLimit(req: Request, res: Response, next: NextFunction) {
 export function createApp() {
   const app = express();
   app.use(express.json());
+  app.use(metricsMiddleware);
+
+  app.get("/metrics", async (_req, res) => {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  });
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/ready", async (_req, res) => {
     try {
